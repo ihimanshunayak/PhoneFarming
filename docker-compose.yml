@@ -1,0 +1,35 @@
+# PhoneFarming — Docker Compose (T079)
+#
+# Run: docker compose up -d
+# Stop: docker compose down
+
+version: "3.9"
+
+services:
+  master:
+    build: .
+    container_name: phonefarm-master
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./templates:/app/templates:ro
+      - ./reports:/app/reports
+      - ./logs:/app/logs
+    environment:
+      - PF_API_HOST=0.0.0.0
+      - PF_API_PORT=8000
+      - PF_ADB_HOST=host.docker.internal
+      - PF_ADB_PORT=5037
+      - PF_LOG_LEVEL=INFO
+      - PF_JWT_SECRET=${PF_JWT_SECRET:-change-me-in-production}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  reports:
+  logs:

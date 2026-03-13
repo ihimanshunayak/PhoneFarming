@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhoneFarming Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="logo">
+                <h2>📱 PhoneFarming</h2>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-page="dashboard">
+                    <span class="icon">📊</span> Dashboard
+                </li>
+                <li data-page="devices">
+                    <span class="icon">📱</span> Devices
+                </li>
+                <li data-page="tasks">
+                    <span class="icon">📋</span> Tasks
+                </li>
+                <li data-page="workers">
+                    <span class="icon">⚙️</span> Workers
+                </li>
+                <li data-page="logs">
+                    <span class="icon">📝</span> Logs
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="connection-status" id="ws-status">
+                    <span class="dot disconnected"></span> Disconnected
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="content">
+            <!-- Header -->
+            <header class="header">
+                <h1 id="page-title">Dashboard</h1>
+                <div class="header-actions">
+                    <button class="btn btn-sm" onclick="refreshAll()">🔄 Refresh</button>
+                    <span class="uptime" id="uptime">--</span>
+                </div>
+            </header>
+
+            <!-- Dashboard Page -->
+            <section id="page-dashboard" class="page active">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-devices">0</div>
+                        <div class="stat-label">Devices</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-workers">0</div>
+                        <div class="stat-label">Workers</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-queue">0</div>
+                        <div class="stat-label">Queue</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-completed">0</div>
+                        <div class="stat-label">Completed</div>
+                    </div>
+                </div>
+
+                <div class="grid-2col">
+                    <div class="card">
+                        <h3>Device Status</h3>
+                        <div id="device-list" class="scroll-list">
+                            <p class="muted">Loading...</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3>Recent Tasks</h3>
+                        <div id="recent-tasks" class="scroll-list">
+                            <p class="muted">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Devices Page -->
+            <section id="page-devices" class="page">
+                <div class="page-actions">
+                    <button class="btn btn-primary" onclick="showConnectDialog()">+ Connect Device</button>
+                </div>
+                <div class="card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Serial</th>
+                                <th>State</th>
+                                <th>Model</th>
+                                <th>Battery</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="devices-table-body">
+                            <tr><td colspan="5" class="muted">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tasks Page -->
+            <section id="page-tasks" class="page">
+                <div class="page-actions">
+                    <button class="btn btn-primary" onclick="showCreateTaskDialog()">+ New Task</button>
+                    <select id="task-filter" onchange="filterTasks(this.value)">
+                        <option value="">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="running">Running</option>
+                        <option value="completed">Completed</option>
+                        <option value="failed">Failed</option>
+                    </select>
+                </div>
+                <div class="card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Status</th>
+                                <th>Device</th>
+                                <th>Duration</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tasks-table-body">
+                            <tr><td colspan="6" class="muted">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Workers Page -->
+            <section id="page-workers" class="page">
+                <div class="page-actions">
+                    <button class="btn btn-success" onclick="startWorkerPool()">▶ Start Pool</button>
+                    <button class="btn btn-danger" onclick="stopWorkerPool()">⏹ Stop Pool</button>
+                </div>
+                <div class="card">
+                    <div id="worker-pool-status" class="pool-status">
+                        <p class="muted">Loading...</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Worker ID</th>
+                                <th>Device</th>
+                                <th>State</th>
+                                <th>Current Task</th>
+                                <th>Completed</th>
+                                <th>Failed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="workers-table-body">
+                            <tr><td colspan="6" class="muted">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Logs Page -->
+            <section id="page-logs" class="page">
+                <div class="page-actions">
+                    <button class="btn btn-sm" onclick="clearLogs()">Clear</button>
+                    <label>
+                        <input type="checkbox" id="auto-scroll" checked> Auto-scroll
+                    </label>
+                </div>
+                <div class="card log-container">
+                    <pre id="log-output" class="log-output"></pre>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Connect Device Dialog -->
+    <div class="dialog-overlay" id="connect-dialog" style="display:none">
+        <div class="dialog">
+            <h3>Connect Device</h3>
+            <label>Host IP:</label>
+            <input type="text" id="connect-host" placeholder="192.168.1.100">
+            <label>Port:</label>
+            <input type="number" id="connect-port" value="5555">
+            <div class="dialog-actions">
+                <button class="btn" onclick="hideConnectDialog()">Cancel</button>
+                <button class="btn btn-primary" onclick="connectDevice()">Connect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Task Dialog -->
+    <div class="dialog-overlay" id="create-task-dialog" style="display:none">
+        <div class="dialog">
+            <h3>Create Task</h3>
+            <label>Name:</label>
+            <input type="text" id="task-name" placeholder="Daily Login">
+            <label>Script Path:</label>
+            <input type="text" id="task-script" placeholder="scripts/daily_login.json">
+            <label>Package:</label>
+            <input type="text" id="task-package" placeholder="com.example.app">
+            <label>Priority:</label>
+            <select id="task-priority">
+                <option value="0">Critical</option>
+                <option value="1">High</option>
+                <option value="2" selected>Normal</option>
+                <option value="3">Low</option>
+                <option value="4">Background</option>
+            </select>
+            <label>Timeout (sec):</label>
+            <input type="number" id="task-timeout" value="300">
+            <div class="dialog-actions">
+                <button class="btn" onclick="hideCreateTaskDialog()">Cancel</button>
+                <button class="btn btn-primary" onclick="createTask()">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>

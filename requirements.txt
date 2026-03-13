@@ -1,0 +1,44 @@
+# ============================================
+# PhoneFarming - Python Dependencies
+# ============================================
+
+# --- Core ---
+python-dotenv==1.1.0
+
+# --- ADB Layer (Phase 0) ---
+# Using subprocess for ADB (no extra deps needed)
+
+# --- Device Manager (Phase 1) ---
+# No extra deps - uses stdlib json/csv
+
+# --- Screen Recognition (Phase 2) ---
+opencv-python==4.11.0.86
+numpy==2.2.3
+pytesseract==0.3.13
+Pillow==11.1.0
+
+# --- UI Automation (Phase 3) ---
+# Uses ADB input commands (no Appium needed)
+
+# --- Task Queue (Phase 4) ---
+# In-memory priority queue (no Redis needed for MVP)
+
+# --- Workers (Phase 5) ---
+# Uses stdlib concurrent.futures
+
+# --- Master Controller (Phase 6) ---
+fastapi==0.115.8
+uvicorn[standard]==0.34.0
+pydantic==2.10.6
+python-multipart==0.0.20
+PyJWT==2.10.1
+
+# --- Network (Phase 7) ---
+requests==2.31.0
+
+# --- Monitoring (Phase 9) ---
+psutil==5.9.8
+
+# --- Dev/Testing ---
+pytest==8.3.4
+httpx==0.28.1

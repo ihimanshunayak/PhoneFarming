@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Environment Variables
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Screenshots & temp
+screenshots/
+temp/
+*.png
+*.jpg
+
+# Node (Dashboard)
+node_modules/
+dashboard/.next/
+dashboard/out/
+
+# Docker
+*.pid
+
+# Redis
+dump.rdb
+
+# Device inventory snapshots
+devices.json
