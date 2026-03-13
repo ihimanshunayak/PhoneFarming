@@ -32,8 +32,7 @@ _ws_manager: Optional[ConnectionManager] = None
 def get_adb_client() -> AdbClient:
     global _adb_client
     if _adb_client is None:
-        config = load_config()
-        _adb_client = AdbClient(host=config.adb_host, port=config.adb_port)
+        _adb_client = AdbClient()
     return _adb_client
 
 
@@ -47,7 +46,7 @@ def get_device_discovery() -> DeviceDiscovery:
 def get_health_checker() -> HealthChecker:
     global _health_checker
     if _health_checker is None:
-        _health_checker = HealthChecker(get_adb_client())
+        _health_checker = HealthChecker()
     return _health_checker
 
 

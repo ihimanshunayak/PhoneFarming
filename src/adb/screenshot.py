@@ -37,9 +37,9 @@ class Screenshot:
         png_bytes = ss.capture_bytes()
     """
 
-    def __init__(self, client: AdbClient, output_dir: Optional[Path] = None):
+    def __init__(self, client: AdbClient, output_dir: Optional[Path | str] = None):
         self._client = client
-        self._output_dir = output_dir or SCREENSHOTS_DIR
+        self._output_dir = Path(output_dir) if output_dir else SCREENSHOTS_DIR
         self._output_dir.mkdir(parents=True, exist_ok=True)
 
     def capture_bytes(self, timeout: int = 15) -> bytes:
