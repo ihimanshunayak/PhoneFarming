@@ -443,5 +443,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(() => {
         const activePage = document.querySelector('.nav-links li.active')?.dataset.page;
         if (activePage === 'dashboard') loadDashboard();
+        else if (activePage === 'devices') loadDevices();
+        else if (activePage === 'tasks') loadTasks(document.getElementById('task-filter')?.value || '');
+        else if (activePage === 'workers') loadWorkers();
     }, 10000);
 });
