@@ -1,0 +1,18 @@
+{
+  "name": "worker-task-3-whatsapp-open-only",
+  "description": "Testing only: launch WhatsApp and wait",
+  "package": "com.whatsapp",
+  "version": "1.0",
+  "max_retries": 1,
+  "timeout": 120,
+  "steps": [
+    {
+      "action": "launch_app",
+      "package": "com.whatsapp"
+    },
+    {
+      "action": "sleep",
+      "duration": 3
+    }
+  ]
+}

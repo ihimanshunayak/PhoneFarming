@@ -1,0 +1,18 @@
+{
+  "name": "worker-task-2-settings-check",
+  "description": "Launch Settings, wait, and go back",
+  "package": "com.android.settings",
+  "version": "1.0",
+  "max_retries": 1,
+  "timeout": 120,
+  "steps": [
+    {
+      "action": "launch_app",
+      "package": "com.android.settings"
+    },
+    {
+      "action": "sleep",
+      "duration": 2
+    }
+  ]
+}

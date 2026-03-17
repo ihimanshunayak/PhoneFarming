@@ -158,3 +158,19 @@ async def cancel_task(task_id: str):
         return {"status": "cancelled", "task_id": task_id}
     except Exception as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.delete("/{task_id}")
+async def delete_task(task_id: str):
+    """Delete a task from queue history/storage."""
+    from src.api.dependencies import get_task_queue
+
+    queue = get_task_queue()
+
+    try:
+        queue.delete(task_id)
+        return {"status": "deleted", "task_id": task_id}
+    except Exception as exc:
+        detail = str(exc)
+        status_code = 400 if "running task" in detail.lower() else 404
+        raise HTTPException(status_code=status_code, detail=detail)

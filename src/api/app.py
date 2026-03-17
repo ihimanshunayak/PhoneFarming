@@ -8,14 +8,18 @@ Central server for managing devices, tasks, and workers.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.api.routes import devices, tasks, workers, system
 from src.api.websocket_manager import ConnectionManager
+from src.api.dependencies import set_ws_manager
 from src.core.config import load_config
 
 logger = logging.getLogger(__name__)
@@ -31,6 +35,7 @@ async def lifespan(app: FastAPI):
     # Store shared state
     app.state.config = config
     app.state.ws_manager = ConnectionManager()
+    set_ws_manager(app.state.ws_manager)
 
     yield
 
@@ -60,6 +65,15 @@ def create_app() -> FastAPI:
     app.include_router(tasks.router, prefix="/api/v1/tasks", tags=["Tasks"])
     app.include_router(workers.router, prefix="/api/v1/workers", tags=["Workers"])
     app.include_router(system.router, prefix="/api/v1/system", tags=["System"])
+
+    # Dashboard static hosting
+    dashboard_dir = Path(__file__).resolve().parents[1] / "dashboard"
+    if dashboard_dir.exists():
+        app.mount("/dashboard", StaticFiles(directory=str(dashboard_dir), html=True), name="dashboard")
+
+        @app.get("/", include_in_schema=False)
+        async def dashboard_root():
+            return RedirectResponse(url="/dashboard/")
 
     # WebSocket endpoint
     @app.websocket("/ws")

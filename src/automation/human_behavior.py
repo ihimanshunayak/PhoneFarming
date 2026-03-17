@@ -54,6 +54,10 @@ class HumanBehavior:
         time.sleep(delay)
         return delay
 
+    def random_wait(self, min_s: Optional[float] = None, max_s: Optional[float] = None) -> float:
+        """Backward-compatible alias for wait()."""
+        return self.wait(min_s=min_s, max_s=max_s)
+
     def jitter(self, x: int, y: int) -> tuple[int, int]:
         """Add random pixel offset to coordinates.
 

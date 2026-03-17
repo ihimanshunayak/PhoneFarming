@@ -26,15 +26,18 @@ async def system_info():
         get_task_queue,
         get_worker_pool,
         get_ws_manager,
+        get_device_discovery,
     )
 
     queue = get_task_queue()
     pool = get_worker_pool()
     ws = get_ws_manager()
+    discovery = get_device_discovery()
+    devices = discovery.scan()
 
     return SystemInfoResponse(
         uptime=time.time() - _start_time,
-        devices=pool.worker_count,
+        devices=len(devices),
         workers=pool.worker_count,
         queue_size=queue.size,
         websocket_connections=ws.connection_count if ws else 0,

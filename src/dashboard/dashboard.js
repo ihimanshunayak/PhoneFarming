@@ -4,8 +4,13 @@
  * Handles: API calls, WebSocket, DOM updates, navigation.
  */
 
-const API_BASE = window.location.origin + '/api/v1';
-const WS_URL = `ws://${window.location.host}/ws`;
+const API_ORIGIN = window.location.protocol === 'file:'
+    ? 'http://127.0.0.1:8000'
+    : window.location.origin;
+const API_BASE = `${API_ORIGIN}/api/v1`;
+const WS_PROTOCOL = API_ORIGIN.startsWith('https://') ? 'wss' : 'ws';
+const WS_HOST = API_ORIGIN.replace(/^https?:\/\//, '');
+const WS_URL = `${WS_PROTOCOL}://${WS_HOST}/ws`;
 
 let ws = null;
 let logs = [];
@@ -60,10 +65,11 @@ async function api(method, path, body = null) {
 
 async function loadDashboard() {
     try {
-        const [sysInfo, queueStats, workerInfo] = await Promise.all([
+        const [sysInfo, queueStats, workerInfo, deviceInfo] = await Promise.all([
             api('GET', '/system/info'),
             api('GET', '/tasks/stats'),
             api('GET', '/workers/'),
+            api('GET', '/devices/'),
         ]);
 
         document.getElementById('stat-devices').textContent = sysInfo.devices || 0;
@@ -71,6 +77,7 @@ async function loadDashboard() {
         document.getElementById('stat-queue').textContent = queueStats.queue_size || 0;
         document.getElementById('stat-completed').textContent = workerInfo.total_completed || 0;
         document.getElementById('uptime').textContent = `Uptime: ${formatDuration(sysInfo.uptime)}`;
+        renderDashboardDevices(deviceInfo.devices || []);
 
         // Load recent tasks
         const tasks = await api('GET', '/tasks/?limit=10');
@@ -91,6 +98,21 @@ function renderRecentTasks(tasks) {
         <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
             <span>${t.name || t.task_id}</span>
             <span class="badge badge-${t.status}">${t.status}</span>
+        </div>
+    `).join('');
+}
+
+function renderDashboardDevices(devices) {
+    const el = document.getElementById('device-list');
+    if (!devices.length) {
+        el.innerHTML = '<p class="muted">No devices connected</p>';
+        return;
+    }
+
+    el.innerHTML = devices.map(d => `
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+            <span><code>${d.serial}</code> ${d.model || ''}</span>
+            <span class="badge badge-${d.state === 'device' ? 'online' : 'offline'}">${d.state}</span>
         </div>
     `).join('');
 }
@@ -188,6 +210,7 @@ async function loadTasks(status = '') {
                     ${t.status === 'pending' || t.status === 'queued' ?
                         `<button class="btn btn-sm btn-danger" onclick="cancelTask('${t.task_id}')">Cancel</button>` : ''
                     }
+                    <button class="btn btn-sm" onclick="deleteTask('${t.task_id}')">Delete</button>
                 </td>
             </tr>
         `).join('');
@@ -235,6 +258,17 @@ async function cancelTask(taskId) {
         addLog(`Cancelled task: ${taskId}`);
     } catch (err) {
         alert(`Cancel failed: ${err.message}`);
+    }
+}
+
+async function deleteTask(taskId) {
+    if (!confirm(`Delete task ${taskId}?`)) return;
+    try {
+        await api('DELETE', `/tasks/${taskId}`);
+        loadTasks();
+        addLog(`Deleted task: ${taskId}`);
+    } catch (err) {
+        alert(`Delete failed: ${err.message}`);
     }
 }
 

@@ -154,6 +154,23 @@ class InMemoryTaskQueue:
             task.mark_cancelled()
             logger.info("Task cancelled: %s", task_id)
 
+    def delete(self, task_id: str) -> None:
+        """Delete a task from queue storage.
+
+        Note:
+            Running tasks cannot be deleted directly.
+        """
+        with self._lock:
+            task = self._tasks.get(task_id)
+            if task is None:
+                raise TaskNotFoundError(task_id)
+
+            if task.status in (TaskStatus.ASSIGNED, TaskStatus.RUNNING):
+                raise TaskQueueError(f"Cannot delete running task: {task_id}")
+
+            del self._tasks[task_id]
+            logger.info("Task deleted: %s", task_id)
+
     def get(self, task_id: str) -> Optional[Task]:
         """Get a task by ID."""
         return self._tasks.get(task_id)
