@@ -8,8 +8,11 @@ Metrics include device counts, task stats, worker health, and queue length.
 from __future__ import annotations
 
 import logging
+import math
 import time
-from typing import Dict, Optional
+from collections import deque
+from dataclasses import dataclass, field
+from typing import Any, Dict, Optional
 
 from prometheus_client import Counter, Gauge, Histogram, Summary, generate_latest, CONTENT_TYPE_LATEST
 from fastapi import FastAPI, Response
@@ -19,6 +22,16 @@ from src.queue.task_queue import InMemoryTaskQueue
 from src.worker.worker_pool import WorkerPool
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class Metric:
+    """A single metric data point."""
+
+    name: str
+    value: float
+    timestamp: float = field(default_factory=time.time)
+    tags: dict[str, str] = field(default_factory=dict)
 
 # ── Device Metrics ────────────────────────────────────────────
 
@@ -328,3 +341,124 @@ def track_api_request(method: str, endpoint: str):
                 raise
         return wrapper
     return decorator
+
+
+class MetricsCollector:
+    """In-memory metrics collector used by unit tests and lightweight runtime telemetry."""
+
+    def __init__(self, max_history: int = 1000):
+        self._start_time = time.time()
+        self._max_history = max_history
+        self._history: deque[Metric] = deque(maxlen=max_history)
+        self._counters: dict[str, float] = {}
+        self._gauges: dict[str, float] = {}
+        self._timings: dict[str, deque[float]] = {}
+
+    def _record(self, name: str, value: float, tags: Optional[dict[str, str]] = None) -> None:
+        self._history.append(Metric(name=name, value=float(value), tags=tags or {}))
+
+    # Counter APIs
+    def increment(self, name: str, value: float = 1.0, tags: Optional[dict[str, str]] = None) -> float:
+        new_value = self._counters.get(name, 0.0) + float(value)
+        self._counters[name] = new_value
+        self._record(name, new_value, tags)
+        return new_value
+
+    def decrement(self, name: str, value: float = 1.0, tags: Optional[dict[str, str]] = None) -> float:
+        return self.increment(name, -float(value), tags)
+
+    def get_counter(self, name: str) -> float:
+        return float(self._counters.get(name, 0.0))
+
+    # Gauge APIs
+    def gauge(self, name: str, value: float, tags: Optional[dict[str, str]] = None) -> float:
+        val = float(value)
+        self._gauges[name] = val
+        self._record(name, val, tags)
+        return val
+
+    def get_gauge(self, name: str) -> float:
+        return float(self._gauges.get(name, 0.0))
+
+    # Timing APIs
+    def timing(self, name: str, duration_seconds: float, tags: Optional[dict[str, str]] = None) -> None:
+        if name not in self._timings:
+            self._timings[name] = deque(maxlen=100)
+        duration = float(duration_seconds)
+        self._timings[name].append(duration)
+        self._record(name, duration, tags)
+
+    def get_timing_stats(self, name: str) -> dict[str, float | int]:
+        samples = list(self._timings.get(name, []))
+        if not samples:
+            return {
+                "count": 0,
+                "min": 0,
+                "max": 0,
+                "avg": 0,
+                "p50": 0,
+                "p95": 0,
+            }
+
+        samples_sorted = sorted(samples)
+        n = len(samples_sorted)
+        p50_idx = int(math.ceil(0.50 * n)) - 1
+        p95_idx = int(math.ceil(0.95 * n)) - 1
+        p50_idx = max(0, min(p50_idx, n - 1))
+        p95_idx = max(0, min(p95_idx, n - 1))
+
+        return {
+            "count": n,
+            "min": samples_sorted[0],
+            "max": samples_sorted[-1],
+            "avg": sum(samples_sorted) / n,
+            "p50": samples_sorted[p50_idx],
+            "p95": samples_sorted[p95_idx],
+        }
+
+    def get_summary(self) -> dict[str, Any]:
+        return {
+            "uptime": max(0.0, time.time() - self._start_time),
+            "counters": dict(self._counters),
+            "gauges": dict(self._gauges),
+            "timings": {name: self.get_timing_stats(name) for name in self._timings},
+            "total_metrics_recorded": len(self._history),
+        }
+
+    def get_system_metrics(self) -> dict[str, Any]:
+        metrics: dict[str, Any] = {
+            "uptime": max(0.0, time.time() - self._start_time),
+            "timestamp": time.time(),
+        }
+        try:
+            import psutil  # type: ignore
+
+            metrics.update(
+                {
+                    "cpu_percent": psutil.cpu_percent(interval=0.0),
+                    "memory_percent": psutil.virtual_memory().percent,
+                    "disk_percent": psutil.disk_usage("/").percent,
+                }
+            )
+        except Exception:
+            # Keep fallback minimal but always non-empty.
+            metrics["process_time"] = time.process_time()
+        return metrics
+
+    def reset(self) -> None:
+        self._counters.clear()
+        self._gauges.clear()
+        self._timings.clear()
+        self._history.clear()
+        self._start_time = time.time()
+
+
+_metrics_singleton: Optional[MetricsCollector] = None
+
+
+def get_metrics() -> MetricsCollector:
+    """Return module-level MetricsCollector singleton."""
+    global _metrics_singleton
+    if _metrics_singleton is None:
+        _metrics_singleton = MetricsCollector()
+    return _metrics_singleton
