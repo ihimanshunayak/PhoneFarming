@@ -18,10 +18,12 @@ pytesseract==0.3.13
 Pillow==11.1.0
 
 # --- UI Automation (Phase 3) ---
-# Uses ADB input commands (no Appium needed)
+Appium-Python-Client==4.1.0
 
 # --- Task Queue (Phase 4) ---
 # In-memory priority queue (no Redis needed for MVP)
+# Redis support (optional)
+redis==5.0.1
 
 # --- Workers (Phase 5) ---
 # Uses stdlib concurrent.futures
@@ -38,6 +40,7 @@ requests==2.31.0
 
 # --- Monitoring (Phase 9) ---
 psutil==5.9.8
+prometheus-client==0.21.0
 
 # --- Dev/Testing ---
 pytest==8.3.4

@@ -1,81 +1,81 @@
 Phase,Task_ID,Task_Name,Description,Priority,Status,Dependencies,Tech_Stack
-Phase 0: ADB Foundations,T001,Install ADB & Setup PATH,Install Android SDK Platform Tools and configure ADB in system PATH,High,Not Started,,ADB
-Phase 0: ADB Foundations,T002,ADB Device Detection,Implement `adb devices` wrapper to list connected devices with serial numbers,High,Not Started,T001,Python / subprocess
-Phase 0: ADB Foundations,T003,ADB Shell Command Executor,Build Python wrapper for `adb -s <serial> shell` commands,High,Not Started,T001,Python / subprocess
-Phase 0: ADB Foundations,T004,Input Tap Command,Implement `adb shell input tap X Y` for screen tap simulation,High,Not Started,T003,ADB / Python
-Phase 0: ADB Foundations,T005,Input Swipe Command,Implement `adb shell input swipe X1 Y1 X2 Y2` for swipe simulation,High,Not Started,T003,ADB / Python
-Phase 0: ADB Foundations,T006,Input Text Command,Implement `adb shell input text` for keyboard text input,High,Not Started,T003,ADB / Python
-Phase 0: ADB Foundations,T007,Screenshot Capture,Implement `adb exec-out screencap -p` to capture device screen as PNG,High,Not Started,T003,ADB / Python
-Phase 0: ADB Foundations,T008,File Push/Pull,Implement `adb push` and `adb pull` for file transfer to/from device,Medium,Not Started,T003,ADB / Python
-Phase 0: ADB Foundations,T009,APK Install/Uninstall,Implement `adb install -r app.apk` and `adb uninstall` commands,Medium,Not Started,T003,ADB / Python
-Phase 0: ADB Foundations,T010,Device Properties Reader,Read device properties using `adb shell getprop` (model / Android version / brand),Medium,Not Started,T003,ADB / Python
-Phase 1: Device Manager,T011,Device Discovery Module,Auto-detect all connected devices via USB and TCP and return serial list,High,Not Started,T002,Python / ADB
-Phase 1: Device Manager,T012,Device Metadata Storage,Store device info (serial / model / android_version / connection_type) in JSON or CSV,High,Not Started,T011,Python / JSON
-Phase 1: Device Manager,T013,Device Health Check,Monitor battery level / screen state / last_seen timestamp per device,High,Not Started,T011,Python / ADB
-Phase 1: Device Manager,T014,Device Status Tracker,Track device states: available / busy / offline / error,Medium,Not Started,T012,Python
-Phase 1: Device Manager,T015,Device Lock/Assign System,Lock a device when task is assigned and release after completion,Medium,Not Started,T014,Python
-Phase 1: Device Manager,T016,Auto-Reconnect Logic,Detect disconnected devices and attempt automatic ADB reconnect,Medium,Not Started,T013,Python / ADB
-Phase 1: Device Manager,T017,Device Reset Flow,Uninstall test apps / clear cache / reboot device for clean state,Low,Not Started,T009,Python / ADB
-Phase 2: Screen Recognition,T018,Screenshot Pipeline,Capture screenshot and load into OpenCV as numpy array,High,Not Started,T007,Python / OpenCV
-Phase 2: Screen Recognition,T019,Image Preprocessing,Convert to grayscale / resize / blur / threshold for better matching,High,Not Started,T018,OpenCV
-Phase 2: Screen Recognition,T020,Template Matching,Implement cv2.matchTemplate to find UI elements on screen,High,Not Started,T019,OpenCV
-Phase 2: Screen Recognition,T021,Coordinate Extraction,Extract matched template coordinates and convert to device tap coordinates,High,Not Started,T020,OpenCV / Python
-Phase 2: Screen Recognition,T022,OCR Text Detection,Integrate Tesseract OCR (pytesseract) to read text from screenshots,Medium,Not Started,T018,Tesseract / pytesseract
-Phase 2: Screen Recognition,T023,Multi-Template Matching,Match multiple templates in a single screenshot for complex UI detection,Medium,Not Started,T020,OpenCV
-Phase 2: Screen Recognition,T024,Confidence Threshold Config,Configurable matching threshold (default 0.85) for template accuracy,Low,Not Started,T020,Python
-Phase 3: UI Automation,T025,Appium Server Setup,Install and configure Appium server with UiAutomator2 driver,High,Not Started,,Appium / Node.js
-Phase 3: UI Automation,T026,Appium Session Manager,Create / manage / destroy Appium sessions per device,High,Not Started,T025,Python / Appium
-Phase 3: UI Automation,T027,Element Finder,Find UI elements by id / text / accessibility_id / xpath,High,Not Started,T026,Appium
-Phase 3: UI Automation,T028,Click & Tap Actions,Click buttons / links / elements via Appium driver,High,Not Started,T027,Appium
-Phase 3: UI Automation,T029,Text Input via Appium,Input text into text fields using Appium send_keys,Medium,Not Started,T027,Appium
-Phase 3: UI Automation,T030,Scroll & Swipe Actions,Implement scroll / swipe gestures via Appium TouchAction,Medium,Not Started,T026,Appium
-Phase 3: UI Automation,T031,Wait for Element,Implement explicit waits (WebDriverWait) for element presence/visibility,Medium,Not Started,T027,Appium
-Phase 3: UI Automation,T032,App Launch/Close,Open specific app by package name and close/kill apps,Medium,Not Started,T026,Appium
-Phase 4: Task Queue,T033,Redis Server Setup,Install and configure Redis server for task queue,High,Not Started,,Redis
-Phase 4: Task Queue,T034,Task Message Schema,Define JSON task message format (task_id / action / params / priority / timestamp),High,Not Started,,JSON / Python
-Phase 4: Task Queue,T035,Task Producer (Enqueue),Master pushes task messages into Redis queue,High,Not Started,T033 T034,Python / Redis
-Phase 4: Task Queue,T036,Task Consumer (Dequeue),Worker claims task from queue and acknowledges after completion,High,Not Started,T033 T034,Python / Redis
-Phase 4: Task Queue,T037,Priority Queue Support,Implement priority-based task scheduling (high/medium/low),Medium,Not Started,T035,Redis / Python
-Phase 4: Task Queue,T038,Dead-Letter Queue,Route failed tasks (after max retries) to dead-letter queue for inspection,Medium,Not Started,T036,Redis / Python
-Phase 4: Task Queue,T039,Task Retry Logic,Implement retry-after logic with configurable max_retries per task,Medium,Not Started,T036,Python
-Phase 4: Task Queue,T040,Task Status Tracking,Track task lifecycle: queued → in_progress → completed / failed,Medium,Not Started,T036,Python / Redis
-Phase 5: Multi-Device Workers,T041,ThreadPool Worker Setup,Create ThreadPoolExecutor with configurable max_workers,High,Not Started,,Python / concurrent.futures
-Phase 5: Multi-Device Workers,T042,Worker-Per-Device Model,Assign one worker thread per connected device,High,Not Started,T041 T011,Python
-Phase 5: Multi-Device Workers,T043,Task-to-Worker Assignment,Pick task from queue and assign to available worker/device,High,Not Started,T042 T036,Python
-Phase 5: Multi-Device Workers,T044,Worker Heartbeat,Implement heartbeat ping from workers to master for health monitoring,Medium,Not Started,T042,Python
-Phase 5: Multi-Device Workers,T045,Task Timeout Handler,Detect hung tasks and kill/restart worker after timeout,Medium,Not Started,T043,Python
-Phase 5: Multi-Device Workers,T046,Concurrent ADB Limiter,Limit concurrent ADB commands per host to avoid USB bus saturation,Medium,Not Started,T042,Python
-Phase 5: Multi-Device Workers,T047,Worker Result Reporter,Workers report task results (success/fail/logs) back to master,Medium,Not Started,T043,Python
-Phase 6: Master Controller,T048,FastAPI Project Setup,Initialize FastAPI project with uvicorn / pydantic / CORS,High,Not Started,,Python / FastAPI
-Phase 6: Master Controller,T049,Device Inventory API,REST endpoints: GET /devices / GET /devices/{serial} / device status,High,Not Started,T048 T012,FastAPI
-Phase 6: Master Controller,T050,Task CRUD API,REST endpoints: POST /tasks / GET /tasks / GET /tasks/{id} / DELETE /tasks/{id},High,Not Started,T048 T034,FastAPI
-Phase 6: Master Controller,T051,Task Scheduling API,Endpoint to schedule tasks with timing / cron / repeat options,Medium,Not Started,T050,FastAPI
-Phase 6: Master Controller,T052,Worker Status API,REST endpoint to view worker health / active tasks / device assignments,Medium,Not Started,T048 T044,FastAPI
-Phase 6: Master Controller,T053,Bulk Task Upload,Accept CSV file upload to create multiple tasks at once,Medium,Not Started,T050,FastAPI
-Phase 6: Master Controller,T054,WebSocket Events,Push real-time device/task status updates via WebSocket,Medium,Not Started,T048,FastAPI / WebSocket
-Phase 6: Master Controller,T055,Authentication (JWT),Implement JWT-based auth for API access control,Low,Not Started,T048,FastAPI / JWT
-Phase 7: Network Layer,T056,USB Connection Handler,Manage ADB over USB connections with serial-based routing,High,Not Started,T002,ADB / Python
-Phase 7: Network Layer,T057,WiFi ADB Connection,Implement `adb connect <ip>:<port>` for wireless debugging (Android 11+),High,Not Started,T002,ADB / Python
-Phase 7: Network Layer,T058,TCP Connection Manager,Track and manage all ADB TCP connections with health monitoring,Medium,Not Started,T057,Python
-Phase 7: Network Layer,T059,Connection Pool,Maintain connection pool with auto-reconnect for all active devices,Medium,Not Started,T056 T057,Python
-Phase 7: Network Layer,T060,Network Health Monitor,Ping/check all connections periodically and flag unhealthy ones,Medium,Not Started,T059,Python
-Phase 8: Web Dashboard,T061,Next.js Project Setup,Initialize Next.js project with React / Tailwind CSS / TypeScript,High,Not Started,,Next.js / React
-Phase 8: Web Dashboard,T062,Device Grid View,Display all devices as cards/tiles with status / model / serial / thumbnail,High,Not Started,T061 T049,React
-Phase 8: Web Dashboard,T063,Live Screen Preview,Stream device screen via scrcpy/minicap and display in browser,High,Not Started,T061,scrcpy / WebSocket
-Phase 8: Web Dashboard,T064,Task Management UI,Create / edit / delete / monitor tasks from web interface,High,Not Started,T061 T050,React
-Phase 8: Web Dashboard,T065,Log Viewer,Display per-device and per-task logs in real-time,Medium,Not Started,T061 T054,React / WebSocket
-Phase 8: Web Dashboard,T066,Device Remote Control,Click/tap/swipe on device from browser via dashboard,Medium,Not Started,T063,React / WebSocket
-Phase 8: Web Dashboard,T067,Bulk Task Creator UI,Upload CSV / create batch tasks from dashboard,Medium,Not Started,T064 T053,React
-Phase 8: Web Dashboard,T068,User Auth UI,Login / register / session management pages,Low,Not Started,T061 T055,React / JWT
-Phase 9: Monitoring & Logging,T069,Central Logging System,Aggregate logs from all workers/devices into central store,High,Not Started,,Python / logging
-Phase 9: Monitoring & Logging,T070,Per-Device Telemetry,Collect battery / CPU / memory / network stats per device,Medium,Not Started,T013,Python / ADB
-Phase 9: Monitoring & Logging,T071,Prometheus Metrics Export,Expose metrics endpoint for Prometheus scraping (worker health / queue length / device count),Medium,Not Started,T048,Prometheus / Python
-Phase 9: Monitoring & Logging,T072,Grafana Dashboard Setup,Create Grafana dashboards for device farm monitoring,Medium,Not Started,T071,Grafana
-Phase 9: Monitoring & Logging,T073,Alert System,Configure alerts for device disconnect / worker crash / queue overflow,Low,Not Started,T072,Grafana / Alertmanager
-Phase 10: Scaling & K8s,T074,Docker Container Build,Dockerize master controller and worker nodes,High,Not Started,T048,Docker
-Phase 10: Scaling & K8s,T075,Docker Compose Setup,Create docker-compose.yml for local multi-container development,High,Not Started,T074,Docker Compose
-Phase 10: Scaling & K8s,T076,Kubernetes Deployment Manifests,Create K8s deployment / service / configmap YAML files,Medium,Not Started,T074,Kubernetes
-Phase 10: Scaling & K8s,T077,Emulator Pod Setup,Run Android emulators as K8s pods (Docker images),Medium,Not Started,T076,Kubernetes / Docker
-Phase 10: Scaling & K8s,T078,Horizontal Pod Autoscaler,Configure HPA for worker nodes based on queue length,Low,Not Started,T076,Kubernetes
-Phase 10: Scaling & K8s,T079,CI/CD Pipeline,Setup GitHub Actions for automated build / test / deploy,Low,Not Started,T074,GitHub Actions
-Phase 10: Scaling & K8s,T080,Production Hardening,Security / rate limiting / backup / disaster recovery setup,Low,Not Started,T074,DevOps
+Phase 0: ADB Foundations,T001,Install ADB & Setup PATH,Install Android SDK Platform Tools and configure ADB in system PATH,High,Completed,,ADB
+Phase 0: ADB Foundations,T002,ADB Device Detection,Implement `adb devices` wrapper to list connected devices with serial numbers,High,Completed,T001,Python / subprocess
+Phase 0: ADB Foundations,T003,ADB Shell Command Executor,Build Python wrapper for `adb -s <serial> shell` commands,High,Completed,T001,Python / subprocess
+Phase 0: ADB Foundations,T004,Input Tap Command,Implement `adb shell input tap X Y` for screen tap simulation,High,Completed,T003,ADB / Python
+Phase 0: ADB Foundations,T005,Input Swipe Command,Implement `adb shell input swipe X1 Y1 X2 Y2` for swipe simulation,High,Completed,T003,ADB / Python
+Phase 0: ADB Foundations,T006,Input Text Command,Implement `adb shell input text` for keyboard text input,High,Completed,T003,ADB / Python
+Phase 0: ADB Foundations,T007,Screenshot Capture,Implement `adb exec-out screencap -p` to capture device screen as PNG,High,Completed,T003,ADB / Python
+Phase 0: ADB Foundations,T008,File Push/Pull,Implement `adb push` and `adb pull` for file transfer to/from device,Medium,Completed,T003,ADB / Python
+Phase 0: ADB Foundations,T009,APK Install/Uninstall,Implement `adb install -r app.apk` and `adb uninstall` commands,Medium,Completed,T003,ADB / Python
+Phase 0: ADB Foundations,T010,Device Properties Reader,Read device properties using `adb shell getprop` (model / Android version / brand),Medium,Completed,T003,ADB / Python
+Phase 1: Device Manager,T011,Device Discovery Module,Auto-detect all connected devices via USB and TCP and return serial list,High,Completed,T002,Python / ADB
+Phase 1: Device Manager,T012,Device Metadata Storage,Store device info (serial / model / android_version / connection_type) in JSON or CSV,High,Completed,T011,Python / JSON
+Phase 1: Device Manager,T013,Device Health Check,Monitor battery level / screen state / last_seen timestamp per device,High,Completed,T011,Python / ADB
+Phase 1: Device Manager,T014,Device Status Tracker,Track device states: available / busy / offline / error,Medium,Completed,T012,Python
+Phase 1: Device Manager,T015,Device Lock/Assign System,Lock a device when task is assigned and release after completion,Medium,Completed,T014,Python
+Phase 1: Device Manager,T016,Auto-Reconnect Logic,Detect disconnected devices and attempt automatic ADB reconnect,Medium,Completed,T013,Python / ADB
+Phase 1: Device Manager,T017,Device Reset Flow,Uninstall test apps / clear cache / reboot device for clean state,Low,Completed,T009,Python / ADB
+Phase 2: Screen Recognition,T018,Screenshot Pipeline,Capture screenshot and load into OpenCV as numpy array,High,Completed,T007,Python / OpenCV
+Phase 2: Screen Recognition,T019,Image Preprocessing,Convert to grayscale / resize / blur / threshold for better matching,High,Completed,T018,OpenCV
+Phase 2: Screen Recognition,T020,Template Matching,Implement cv2.matchTemplate to find UI elements on screen,High,Completed,T019,OpenCV
+Phase 2: Screen Recognition,T021,Coordinate Extraction,Extract matched template coordinates and convert to device tap coordinates,High,Completed,T020,OpenCV / Python
+Phase 2: Screen Recognition,T022,OCR Text Detection,Integrate Tesseract OCR (pytesseract) to read text from screenshots,Medium,Completed,T018,Tesseract / pytesseract
+Phase 2: Screen Recognition,T023,Multi-Template Matching,Match multiple templates in a single screenshot for complex UI detection,Medium,Completed,T020,OpenCV
+Phase 2: Screen Recognition,T024,Confidence Threshold Config,Configurable matching threshold (default 0.85) for template accuracy,Low,Completed,T020,Python
+Phase 3: UI Automation,T025,Appium Server Setup,Install and configure Appium server with UiAutomator2 driver,High,Completed,,Appium / Node.js
+Phase 3: UI Automation,T026,Appium Session Manager,Create / manage / destroy Appium sessions per device,High,Completed,T025,Python / Appium
+Phase 3: UI Automation,T027,Element Finder,Find UI elements by id / text / accessibility_id / xpath,High,Completed,T026,Appium
+Phase 3: UI Automation,T028,Click & Tap Actions,Click buttons / links / elements via Appium driver,High,Completed,T027,Appium
+Phase 3: UI Automation,T029,Text Input via Appium,Input text into text fields using Appium send_keys,Medium,Completed,T027,Appium
+Phase 3: UI Automation,T030,Scroll & Swipe Actions,Implement scroll / swipe gestures via Appium TouchAction,Medium,Completed,T026,Appium
+Phase 3: UI Automation,T031,Wait for Element,Implement explicit waits (WebDriverWait) for element presence/visibility,Medium,Completed,T027,Appium
+Phase 3: UI Automation,T032,App Launch/Close,Open specific app by package name and close/kill apps,Medium,Completed,T026,Appium
+Phase 4: Task Queue,T033,Redis Server Setup,Install and configure Redis server for task queue,High,Completed,,Redis
+Phase 4: Task Queue,T034,Task Message Schema,Define JSON task message format (task_id / action / params / priority / timestamp),High,Completed,,JSON / Python
+Phase 4: Task Queue,T035,Task Producer (Enqueue),Master pushes task messages into Redis queue,High,Completed,T033 T034,Python / Redis
+Phase 4: Task Queue,T036,Task Consumer (Dequeue),Worker claims task from queue and acknowledges after completion,High,Completed,T033 T034,Python / Redis
+Phase 4: Task Queue,T037,Priority Queue Support,Implement priority-based task scheduling (high/medium/low),Medium,Completed,T035,Redis / Python
+Phase 4: Task Queue,T038,Dead-Letter Queue,Route failed tasks (after max retries) to dead-letter queue for inspection,Medium,Completed,T036,Redis / Python
+Phase 4: Task Queue,T039,Task Retry Logic,Implement retry-after logic with configurable max_retries per task,Medium,Completed,T036,Python
+Phase 4: Task Queue,T040,Task Status Tracking,Track task lifecycle: queued → in_progress → completed / failed,Medium,Completed,T036,Python / Redis
+Phase 5: Multi-Device Workers,T041,ThreadPool Worker Setup,Create ThreadPoolExecutor with configurable max_workers,High,Completed,,Python / concurrent.futures
+Phase 5: Multi-Device Workers,T042,Worker-Per-Device Model,Assign one worker thread per connected device,High,Completed,T041 T011,Python
+Phase 5: Multi-Device Workers,T043,Task-to-Worker Assignment,Pick task from queue and assign to available worker/device,High,Completed,T042 T036,Python
+Phase 5: Multi-Device Workers,T044,Worker Heartbeat,Implement heartbeat ping from workers to master for health monitoring,Medium,Completed,T042,Python
+Phase 5: Multi-Device Workers,T045,Task Timeout Handler,Detect hung tasks and kill/restart worker after timeout,Medium,Completed,T043,Python
+Phase 5: Multi-Device Workers,T046,Concurrent ADB Limiter,Limit concurrent ADB commands per host to avoid USB bus saturation,Medium,Completed,T042,Python
+Phase 5: Multi-Device Workers,T047,Worker Result Reporter,Workers report task results (success/fail/logs) back to master,Medium,Completed,T043,Python
+Phase 6: Master Controller,T048,FastAPI Project Setup,Initialize FastAPI project with uvicorn / pydantic / CORS,High,Completed,,Python / FastAPI
+Phase 6: Master Controller,T049,Device Inventory API,REST endpoints: GET /devices / GET /devices/{serial} / device status,High,Completed,T048 T012,FastAPI
+Phase 6: Master Controller,T050,Task CRUD API,REST endpoints: POST /tasks / GET /tasks / GET /tasks/{id} / DELETE /tasks/{id},High,Completed,T048 T034,FastAPI
+Phase 6: Master Controller,T051,Task Scheduling API,Endpoint to schedule tasks with timing / cron / repeat options,Medium,Completed,T050,FastAPI
+Phase 6: Master Controller,T052,Worker Status API,REST endpoint to view worker health / active tasks / device assignments,Medium,Completed,T048 T044,FastAPI
+Phase 6: Master Controller,T053,Bulk Task Upload,Accept CSV file upload to create multiple tasks at once,Medium,Completed,T050,FastAPI
+Phase 6: Master Controller,T054,WebSocket Events,Push real-time device/task status updates via WebSocket,Medium,Completed,T048,FastAPI / WebSocket
+Phase 6: Master Controller,T055,Authentication (JWT),Implement JWT-based auth for API access control,Low,Completed,T048,FastAPI / JWT
+Phase 7: Network Layer,T056,USB Connection Handler,Manage ADB over USB connections with serial-based routing,High,Completed,T002,ADB / Python
+Phase 7: Network Layer,T057,WiFi ADB Connection,Implement `adb connect <ip>:<port>` for wireless debugging (Android 11+),High,Completed,T002,ADB / Python
+Phase 7: Network Layer,T058,TCP Connection Manager,Track and manage all ADB TCP connections with health monitoring,Medium,Completed,T057,Python
+Phase 7: Network Layer,T059,Connection Pool,Maintain connection pool with auto-reconnect for all active devices,Medium,Completed,T056 T057,Python
+Phase 7: Network Layer,T060,Network Health Monitor,Ping/check all connections periodically and flag unhealthy ones,Medium,Completed,T059,Python
+Phase 8: Web Dashboard,T061,HTML Dashboard Setup,Simple HTML dashboard with JavaScript for device/task management,High,Completed,T048 T049,HTML / JS
+Phase 8: Web Dashboard,T062,Device Grid View,Display all devices as cards/tiles with status / model / serial,High,Completed,T061 T049,HTML / JS
+Phase 8: Web Dashboard,T063,Live Screen Preview,Stream device screen via scrcpy/minicap (requires scrcpy installed),Medium,Completed,T061,scrcpy / WebSocket
+Phase 8: Web Dashboard,T064,Task Management UI,Create / edit / delete / monitor tasks from web interface,High,Completed,T061 T050,HTML / JS
+Phase 8: Web Dashboard,T065,Log Viewer,Display per-device and per-task logs in real-time,Medium,Completed,T061 T054,HTML / JS / WebSocket
+Phase 8: Web Dashboard,T066,Device Remote Control,Click/tap/swipe on device from browser via dashboard,Medium,Completed,T063,HTML / JS / WebSocket
+Phase 8: Web Dashboard,T067,Bulk Task Creator UI,Upload CSV / create batch tasks from dashboard,Medium,Completed,T064 T053,HTML / JS
+Phase 8: Web Dashboard,T068,User Auth UI,Login / register / session management pages,Low,Completed,T061 T055,HTML / JS / JWT
+Phase 9: Monitoring & Logging,T069,Central Logging System,Aggregate logs from all workers/devices into central store,High,Completed,,Python / logging
+Phase 9: Monitoring & Logging,T070,Per-Device Telemetry,Collect battery / CPU / memory / network stats per device,Medium,Completed,T013,Python / ADB
+Phase 9: Monitoring & Logging,T071,Prometheus Metrics Export,Expose metrics endpoint for Prometheus scraping (worker health / queue length / device count),Medium,Completed,T048,Prometheus / Python
+Phase 9: Monitoring & Logging,T072,Grafana Dashboard Setup,Create Grafana dashboards for device farm monitoring,Low,Pending,T071,Grafana
+Phase 9: Monitoring & Logging,T073,Alert System,Configure alerts for device disconnect / worker crash / queue overflow,Low,Pending,T072,Grafana / Alertmanager
+Phase 10: Scaling & K8s,T074,Docker Container Build,Dockerize master controller and worker nodes,High,Completed,T048,Docker
+Phase 10: Scaling & K8s,T075,Docker Compose Setup,Create docker-compose.yml for local multi-container development,High,Completed,T074,Docker Compose
+Phase 10: Scaling & K8s,T076,Kubernetes Deployment Manifests,Create K8s deployment / service / configmap YAML files,Medium,Completed,T074,Kubernetes
+Phase 10: Scaling & K8s,T077,Emulator Pod Setup,Run Android emulators as K8s pods (Docker images),Low,Pending,T076,Kubernetes / Docker
+Phase 10: Scaling & K8s,T078,Horizontal Pod Autoscaler,Configure HPA for worker nodes based on queue length,Low,Completed,T076,Kubernetes
+Phase 10: Scaling & K8s,T079,CI/CD Pipeline,Setup GitHub Actions for automated build / test / deploy,Low,Completed,T074,GitHub Actions
+Phase 10: Scaling & K8s,T080,Production Hardening,Security / rate limiting / backup / disaster recovery setup,Low,Pending,T074,DevOps

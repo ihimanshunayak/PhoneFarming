@@ -1,166 +1,330 @@
 """
-PhoneFarming - Metrics Collector (T073-T074)
+PhoneFarming - Prometheus Metrics Exporter (T071)
 
-Collects runtime metrics: device stats, task throughput, system resources.
+Exposes metrics for Prometheus scraping.
+Metrics include device counts, task stats, worker health, and queue length.
 """
 
 from __future__ import annotations
 
 import logging
-import os
 import time
-import threading
-from collections import defaultdict
-from dataclasses import dataclass, field
-from typing import Optional
+from typing import Dict, Optional
+
+from prometheus_client import Counter, Gauge, Histogram, Summary, generate_latest, CONTENT_TYPE_LATEST
+from fastapi import FastAPI, Response
+from fastapi.responses import PlainTextResponse
+
+from src.queue.task_queue import InMemoryTaskQueue
+from src.worker.worker_pool import WorkerPool
 
 logger = logging.getLogger(__name__)
 
+# ── Device Metrics ────────────────────────────────────────────
 
-@dataclass
-class Metric:
-    """A single metric data point."""
-    name: str
-    value: float
-    timestamp: float = field(default_factory=time.time)
-    tags: dict = field(default_factory=dict)
+device_count = Gauge(
+    'phonefarming_device_total',
+    'Total number of devices',
+    ['status']
+)
+
+device_battery = Gauge(
+    'phonefarming_device_battery',
+    'Device battery level',
+    ['serial']
+)
+
+device_last_seen = Gauge(
+    'phonefarming_device_last_seen_seconds',
+    'Seconds since device was last seen',
+    ['serial']
+)
+
+# ── Task Metrics ───────────────────────────────────────────────
+
+task_total = Counter(
+    'phonefarming_tasks_total',
+    'Total number of tasks',
+    ['status', 'action']
+)
+
+task_duration = Histogram(
+    'phonefarming_task_duration_seconds',
+    'Task execution duration',
+    ['action'],
+    buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0]
+)
+
+task_queue_length = Gauge(
+    'phonefarming_task_queue_length',
+    'Number of tasks in queue',
+    ['priority']
+)
+
+task_active = Gauge(
+    'phonefarming_tasks_active',
+    'Number of currently running tasks'
+)
+
+# ── Worker Metrics ─────────────────────────────────────────────
+
+worker_count = Gauge(
+    'phonefarming_workers_total',
+    'Total number of workers'
+)
+
+worker_idle = Gauge(
+    'phonefarming_workers_idle',
+    'Number of idle workers'
+)
+
+worker_busy = Gauge(
+    'phonefarming_workers_busy',
+    'Number of busy workers'
+)
+
+worker_tasks_completed = Counter(
+    'phonefarming_worker_tasks_completed_total',
+    'Total tasks completed by workers',
+    ['worker_id']
+)
+
+worker_tasks_failed = Counter(
+    'phonefarming_worker_tasks_failed_total',
+    'Total tasks failed by workers',
+    ['worker_id']
+)
+
+# ── System Metrics ────────────────────────────────────────────
+
+system_uptime = Gauge(
+    'phonefarming_system_uptime_seconds',
+    'System uptime in seconds'
+)
+
+api_request_count = Counter(
+    'phonefarming_api_requests_total',
+    'Total API requests',
+    ['method', 'endpoint', 'status']
+)
+
+api_request_duration = Histogram(
+    'phonefarming_api_request_duration_seconds',
+    'API request duration',
+    ['method', 'endpoint'],
+    buckets=[0.01, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0]
+)
+
+# ── Queue Metrics ─────────────────────────────────────────────
+
+queue_tasks_enqueued = Counter(
+    'phonefarming_queue_tasks_enqueued_total',
+    'Total tasks enqueued'
+)
+
+queue_tasks_processed = Counter(
+    'phonefarming_queue_tasks_processed_total',
+    'Total tasks processed'
+)
+
+queue_tasks_retried = Counter(
+    'phonefarming_queue_tasks_retried_total',
+    'Total task retries'
+)
+
+queue_tasks_dead_lettered = Counter(
+    'phonefarming_queue_dead_lettered_total',
+    'Total tasks sent to dead letter queue'
+)
 
 
-class MetricsCollector:
+class MetricsExporter:
     """
-    In-memory metrics collection for monitoring.
+    Manages and updates Prometheus metrics.
 
     Usage:
-        metrics = MetricsCollector()
-        metrics.increment("tasks.completed")
-        metrics.gauge("devices.online", 5)
-        metrics.timing("task.duration", 12.5, tags={"task": "login"})
-        summary = metrics.get_summary()
+        exporter = MetricsExporter()
+        exporter.update_device_metrics(devices)
+        exporter.update_task_metrics(queue)
+        exporter.update_worker_metrics(worker_pool)
     """
 
-    def __init__(self, max_history: int = 1000):
-        self._counters: dict[str, float] = defaultdict(float)
-        self._gauges: dict[str, float] = {}
-        self._timings: dict[str, list[float]] = defaultdict(list)
-        self._history: list[Metric] = []
-        self._max_history = max_history
-        self._lock = threading.Lock()
+    def __init__(self):
         self._start_time = time.time()
+        self._device_statuses: Dict[str, str] = {}
 
-    # ── Counter ────────────────────────────────────────────────
+    # ── Device Metrics Updates ─────────────────────────────────
 
-    def increment(self, name: str, value: float = 1.0, tags: Optional[dict] = None) -> None:
-        """Increment a counter metric."""
-        with self._lock:
-            self._counters[name] += value
-            self._record(name, self._counters[name], tags)
+    def update_device_count(self, devices: list) -> None:
+        """Update device count by status."""
+        status_counts = {'available': 0, 'busy': 0, 'offline': 0, 'error': 0}
 
-    def decrement(self, name: str, value: float = 1.0) -> None:
-        """Decrement a counter metric."""
-        with self._lock:
-            self._counters[name] -= value
+        for device in devices:
+            status = getattr(device, 'status', 'offline')
+            if status in status_counts:
+                status_counts[status] += 1
 
-    # ── Gauge ──────────────────────────────────────────────────
+        for status, count in status_counts.items():
+            device_count.labels(status=status).set(count)
 
-    def gauge(self, name: str, value: float, tags: Optional[dict] = None) -> None:
-        """Set an absolute gauge value."""
-        with self._lock:
-            self._gauges[name] = value
-            self._record(name, value, tags)
+    def update_device_battery(self, serial: str, battery: int) -> None:
+        """Update battery level for a device."""
+        device_battery.labels(serial=serial).set(battery)
 
-    # ── Timing ─────────────────────────────────────────────────
+    def update_device_last_seen(self, serial: str, timestamp: float) -> None:
+        """Update last seen time for a device."""
+        seconds_ago = time.time() - timestamp
+        device_last_seen.labels(serial=serial).set(seconds_ago)
 
-    def timing(self, name: str, duration: float, tags: Optional[dict] = None) -> None:
-        """Record a timing measurement."""
-        with self._lock:
-            self._timings[name].append(duration)
-            # Keep last 100 per timing
-            if len(self._timings[name]) > 100:
-                self._timings[name] = self._timings[name][-100:]
-            self._record(name, duration, tags)
+    # ── Task Metrics Updates ──────────────────────────────────
 
-    # ── Internal ───────────────────────────────────────────────
+    def record_task_completed(self, action: str, duration: float) -> None:
+        """Record a completed task."""
+        task_total.labels(status='completed', action=action).inc()
+        task_duration.labels(action=action).observe(duration)
 
-    def _record(self, name: str, value: float, tags: Optional[dict] = None) -> None:
-        metric = Metric(name=name, value=value, tags=tags or {})
-        self._history.append(metric)
-        if len(self._history) > self._max_history:
-            self._history = self._history[-self._max_history:]
+    def record_task_failed(self, action: str) -> None:
+        """Record a failed task."""
+        task_total.labels(status='failed', action=action).inc()
 
-    # ── Retrieval ──────────────────────────────────────────────
+    def record_task_cancelled(self, action: str) -> None:
+        """Record a cancelled task."""
+        task_total.labels(status='cancelled', action=action).inc()
 
-    def get_counter(self, name: str) -> float:
-        return self._counters.get(name, 0.0)
+    def update_queue_metrics(self, queue: InMemoryTaskQueue) -> None:
+        """Update queue-related metrics."""
+        stats = queue.stats()
 
-    def get_gauge(self, name: str) -> float:
-        return self._gauges.get(name, 0.0)
+        # Queue length by priority
+        pending = queue.list_pending()
+        task_queue_length.labels(priority='high').set(
+            sum(1 for t in pending if t.priority.value == 0)
+        )
+        task_queue_length.labels(priority='medium').set(
+            sum(1 for t in pending if t.priority.value == 1)
+        )
+        task_queue_length.labels(priority='low').set(
+            sum(1 for t in pending if t.priority.value == 2)
+        )
 
-    def get_timing_stats(self, name: str) -> dict:
-        """Get statistical summary for a timing metric."""
-        values = self._timings.get(name, [])
-        if not values:
-            return {"count": 0, "min": 0, "max": 0, "avg": 0, "p95": 0}
+        # Active tasks
+        running = queue.list_running()
+        task_active.set(len(running))
 
-        sorted_vals = sorted(values)
-        count = len(sorted_vals)
-        p95_idx = int(count * 0.95)
+    def record_task_enqueued(self) -> None:
+        """Record a task being enqueued."""
+        queue_tasks_enqueued.inc()
 
-        return {
-            "count": count,
-            "min": round(sorted_vals[0], 3),
-            "max": round(sorted_vals[-1], 3),
-            "avg": round(sum(sorted_vals) / count, 3),
-            "p95": round(sorted_vals[min(p95_idx, count - 1)], 3),
-        }
+    def record_task_processed(self) -> None:
+        """Record a task being processed."""
+        queue_tasks_processed.inc()
 
-    def get_summary(self) -> dict:
-        """Get full metrics summary."""
-        with self._lock:
-            timing_stats = {}
-            for name in self._timings:
-                timing_stats[name] = self.get_timing_stats(name)
+    def record_task_retried(self) -> None:
+        """Record a task retry."""
+        queue_tasks_retried.inc()
 
-            return {
-                "uptime": round(time.time() - self._start_time, 1),
-                "counters": dict(self._counters),
-                "gauges": dict(self._gauges),
-                "timings": timing_stats,
-                "total_metrics_recorded": len(self._history),
-            }
+    def record_task_dead_lettered(self) -> None:
+        """Record a task sent to dead letter queue."""
+        queue_tasks_dead_lettered.inc()
 
-    def get_system_metrics(self) -> dict:
-        """Get basic system resource metrics."""
-        try:
-            import psutil
-            return {
-                "cpu_percent": psutil.cpu_percent(interval=0.1),
-                "memory_percent": psutil.virtual_memory().percent,
-                "memory_used_mb": round(psutil.virtual_memory().used / 1024 / 1024),
-                "disk_percent": psutil.disk_usage("/").percent,
-            }
-        except ImportError:
-            # psutil not installed — return basic info
-            return {
-                "pid": os.getpid(),
-                "uptime": round(time.time() - self._start_time, 1),
-            }
+    # ── Worker Metrics Updates ────────────────────────────────
 
-    def reset(self) -> None:
-        """Reset all metrics."""
-        with self._lock:
-            self._counters.clear()
-            self._gauges.clear()
-            self._timings.clear()
-            self._history.clear()
+    def update_worker_metrics(self, pool: WorkerPool) -> None:
+        """Update worker-related metrics."""
+        status = pool.get_status()
+
+        worker_count.set(status['worker_count'])
+        worker_idle.set(status['idle_workers'])
+        worker_busy.set(status['busy_workers'])
+
+        for serial, worker_status in status.get('workers', {}).items():
+            worker_id = worker_status.get('worker_id', serial)
+            # Individual worker stats would be tracked separately
+
+    def record_worker_task_completed(self, worker_id: str) -> None:
+        """Record a task completed by a worker."""
+        worker_tasks_completed.labels(worker_id=worker_id).inc()
+
+    def record_worker_task_failed(self, worker_id: str) -> None:
+        """Record a task failed by a worker."""
+        worker_tasks_failed.labels(worker_id=worker_id).inc()
+
+    # ── System Metrics Updates ────────────────────────────────
+
+    def update_system_uptime(self) -> None:
+        """Update system uptime metric."""
+        uptime = time.time() - self._start_time
+        system_uptime.set(uptime)
+
+    def record_api_request(self, method: str, endpoint: str, status: int, duration: float) -> None:
+        """Record an API request."""
+        api_request_count.labels(method=method, endpoint=endpoint, status=str(status)).inc()
+        api_request_duration.labels(method=method, endpoint=endpoint).observe(duration)
+
+    # ── Export ────────────────────────────────────────────────
+
+    def generate_metrics(self) -> bytes:
+        """Generate Prometheus metrics output."""
+        self.update_system_uptime()
+        return generate_latest()
 
 
-# Global singleton
-_metrics: Optional[MetricsCollector] = None
+# Global metrics instance
+metrics_exporter = MetricsExporter()
 
 
-def get_metrics() -> MetricsCollector:
-    """Get the global metrics collector."""
-    global _metrics
-    if _metrics is None:
-        _metrics = MetricsCollector()
-    return _metrics
+# ── FastAPI Endpoint ──────────────────────────────────────────
+
+def create_metrics_routes(app: FastAPI) -> None:
+    """Add metrics endpoints to FastAPI app."""
+
+    @app.get("/metrics")
+    async def metrics():
+        """Prometheus metrics endpoint."""
+        return PlainTextResponse(
+            content=metrics_exporter.generate_metrics(),
+            media_type=CONTENT_TYPE_LATEST
+        )
+
+    @app.get("/metrics/json")
+    async def metrics_json():
+        """JSON format metrics endpoint."""
+        return {"status": "ok", "message": "JSON metrics not implemented yet"}
+
+
+# ── Utility Functions ─────────────────────────────────────────
+
+def track_task_duration(action: str):
+    """Decorator to track task duration."""
+    def decorator(func):
+        def wrapper(*args, **kwargs):
+            start = time.time()
+            try:
+                result = func(*args, **kwargs)
+                duration = time.time() - start
+                metrics_exporter.record_task_completed(action, duration)
+                return result
+            except Exception:
+                metrics_exporter.record_task_failed(action)
+                raise
+        return wrapper
+    return decorator
+
+
+def track_api_request(method: str, endpoint: str):
+    """Decorator to track API request duration."""
+    def decorator(func):
+        async def wrapper(*args, **kwargs):
+            start = time.time()
+            try:
+                result = await func(*args, **kwargs)
+                duration = time.time() - start
+                metrics_exporter.record_api_request(method, endpoint, 200, duration)
+                return result
+            except Exception as e:
+                duration = time.time() - start
+                status = getattr(e, 'status_code', 500)
+                metrics_exporter.record_api_request(method, endpoint, status, duration)
+                raise
+        return wrapper
+    return decorator
