@@ -1,3 +1,6 @@
+<<<<<<< Updated upstream
+# PhoneFarming# PhoneFarming# PhoneFarming
+=======
 # PhoneFarming
 
 **Scalable Android Device Farm Automation** — control multiple Android devices from a single master API, execute automated tasks in parallel, and monitor everything through Grafana dashboards.
@@ -5,9 +8,8 @@
 ---
 
 ## Features
-## Features
-## Features
 
+| Area | Capabilities |
 | Area | Capabilities |
 |------|-------------|
 | **ADB Layer** | Device discovery, tap/swipe/text input, screenshots, file push/pull, APK management |
@@ -184,3 +186,4 @@ PhoneFarming/
 ## License
 
 See [LICENSE](LICENSE).
+>>>>>>> Stashed changes
