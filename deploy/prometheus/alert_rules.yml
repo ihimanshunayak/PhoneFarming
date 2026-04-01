@@ -1,0 +1,100 @@
+# PhoneFarming — Prometheus Alert Rules (T073)
+
+groups:
+  - name: phonefarming_device_alerts
+    rules:
+      - alert: NoDevicesConnected
+        expr: sum(phonefarming_device_total{status="available"}) == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No devices connected"
+          description: "No available devices detected for over 2 minutes."
+
+      - alert: DeviceOffline
+        expr: phonefarming_device_last_seen_seconds > 120
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Device {{ $labels.serial }} offline"
+          description: "Device {{ $labels.serial }} last seen {{ $value | humanizeDuration }} ago."
+
+      - alert: DeviceBatteryLow
+        expr: phonefarming_device_battery < 15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Device {{ $labels.serial }} battery low ({{ $value }}%)"
+          description: "Battery below 15% — device may shut down soon."
+
+  - name: phonefarming_task_alerts
+    rules:
+      - alert: TaskQueueBacklog
+        expr: sum(phonefarming_task_queue_length) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Task queue backlog ({{ $value }} tasks)"
+          description: "More than 50 tasks pending in queue for over 5 minutes."
+
+      - alert: HighTaskFailureRate
+        expr: rate(phonefarming_tasks_total{status="failed"}[5m]) > 0.1
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High task failure rate"
+          description: "Task failure rate exceeds 0.1/sec for 3+ minutes."
+
+      - alert: TaskDeadLetterGrowing
+        expr: rate(phonefarming_queue_dead_lettered_total[10m]) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dead-letter queue growing"
+          description: "Tasks are being dead-lettered — check for systemic failures."
+
+  - name: phonefarming_worker_alerts
+    rules:
+      - alert: NoActiveWorkers
+        expr: phonefarming_workers_total == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No active workers"
+          description: "Worker pool has 0 workers for over 2 minutes."
+
+      - alert: AllWorkersBusy
+        expr: phonefarming_workers_idle == 0 and phonefarming_workers_total > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "All workers busy for 10+ minutes"
+          description: "No idle workers — consider scaling up."
+
+  - name: phonefarming_system_alerts
+    rules:
+      - alert: SystemDown
+        expr: up{job="phonefarming-master"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PhoneFarming master is DOWN"
+          description: "Prometheus cannot reach the master controller."
+
+      - alert: HighAPILatency
+        expr: histogram_quantile(0.95, rate(phonefarming_api_request_duration_seconds_bucket[5m])) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API latency (p95 > 2s)"
+          description: "95th percentile API response time exceeds 2 seconds."

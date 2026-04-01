@@ -1,0 +1,37 @@
+# PhoneFarming — Worker Node Dockerfile
+#
+# Builds a worker image that connects to the master controller
+# and executes tasks on Android devices.
+#
+# Usage:
+#   docker build -f Dockerfile.worker -t phonefarming-worker .
+#   docker run --privileged phonefarming-worker
+
+FROM python:3.11-slim AS base
+
+# System deps for ADB, OpenCV, Tesseract
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    android-tools-adb \
+    tesseract-ocr \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install Python deps
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy source
+COPY . .
+
+# Non-root user
+RUN useradd -m pfworker
+USER pfworker
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD python -c "import os; assert os.path.exists('/app/src/worker')" || exit 1
+
+CMD ["python", "-m", "src.worker.device_worker"]

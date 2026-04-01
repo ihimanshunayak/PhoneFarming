@@ -1,0 +1,89 @@
+# PhoneFarming — Android Emulator K8s Deployment (T077)
+#
+# Runs Android emulators as pods for cloud-based device farming.
+# Requires privileged mode for KVM (hardware acceleration).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: phonefarming-emulator
+  namespace: phonefarming
+  labels:
+    app: phonefarming
+    component: emulator
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: phonefarming
+      component: emulator
+  template:
+    metadata:
+      labels:
+        app: phonefarming
+        component: emulator
+    spec:
+      containers:
+        - name: emulator
+          image: phonefarming/emulator:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            privileged: true  # Required for KVM access
+          ports:
+            - containerPort: 5555
+              name: adb
+            - containerPort: 6080
+              name: vnc
+          env:
+            - name: EMULATOR_DEVICE
+              value: "Samsung Galaxy S10"
+            - name: GPU_MODE
+              value: "swiftshader_indirect"
+            - name: WEB_VNC
+              value: "true"
+            - name: DATAPARTITION
+              value: "4g"
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu: "2000m"
+            limits:
+              memory: "4Gi"
+              cpu: "4000m"
+          livenessProbe:
+            exec:
+              command:
+                - bash
+                - -c
+                - "adb devices | grep -q emulator"
+            initialDelaySeconds: 120
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command:
+                - bash
+                - -c
+                - "adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1"
+            initialDelaySeconds: 90
+            periodSeconds: 15
+            timeoutSeconds: 10
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: phonefarming-emulator
+  namespace: phonefarming
+spec:
+  selector:
+    app: phonefarming
+    component: emulator
+  ports:
+    - name: adb
+      port: 5555
+      targetPort: 5555
+    - name: vnc
+      port: 6080
+      targetPort: 6080
+  type: ClusterIP

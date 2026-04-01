@@ -20,7 +20,10 @@ from fastapi.staticfiles import StaticFiles
 from src.api.routes import devices, tasks, workers, system
 from src.api.websocket_manager import ConnectionManager
 from src.api.dependencies import set_ws_manager
+from src.api.rate_limiter import RateLimiterMiddleware
+from src.api.security_headers import SecurityHeadersMiddleware
 from src.core.config import load_config
+from src.monitoring.metrics import create_metrics_routes
 
 logger = logging.getLogger(__name__)
 
@@ -60,11 +63,24 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Security headers (T080)
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    # Rate limiting (T080) — 100 requests per minute per IP
+    app.add_middleware(
+        RateLimiterMiddleware,
+        max_requests=100,
+        window_seconds=60,
+    )
+
     # Register routers
     app.include_router(devices.router, prefix="/api/v1/devices", tags=["Devices"])
     app.include_router(tasks.router, prefix="/api/v1/tasks", tags=["Tasks"])
     app.include_router(workers.router, prefix="/api/v1/workers", tags=["Workers"])
     app.include_router(system.router, prefix="/api/v1/system", tags=["System"])
+
+    # Prometheus metrics endpoint (T071)
+    create_metrics_routes(app)
 
     # Dashboard static hosting
     dashboard_dir = Path(__file__).resolve().parents[1] / "dashboard"

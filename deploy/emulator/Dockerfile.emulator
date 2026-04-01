@@ -1,0 +1,37 @@
+# PhoneFarming — Android Emulator Docker Image (T077)
+#
+# Based on budtmo/docker-android for headless Android emulation.
+# Exposes ADB on port 5555 for remote device control.
+#
+# Build:
+#   docker build -f Dockerfile.emulator -t phonefarming/emulator .
+#
+# Run:
+#   docker run -d --privileged -p 5555:5555 -p 6080:6080 phonefarming/emulator
+
+FROM budtmo/docker-android:emulator_13.0
+
+LABEL maintainer="PhoneFarming Team"
+LABEL description="Android emulator for PhoneFarming device farm"
+
+# Environment — emulator configuration
+ENV EMULATOR_DEVICE="Samsung Galaxy S10" \
+    WEB_VNC=true \
+    WEB_LOG=true \
+    DATAPARTITION="4g" \
+    GPU_MODE="swiftshader_indirect"
+
+# Expose ports
+#   5555  - ADB connection
+#   6080  - noVNC web interface
+EXPOSE 5555 6080
+
+# Copy custom entrypoint
+COPY start-emulator.sh /opt/start-emulator.sh
+RUN chmod +x /opt/start-emulator.sh
+
+# Health check — verify ADB is responsive
+HEALTHCHECK --interval=30s --timeout=10s --retries=5 \
+    CMD adb devices | grep -q "emulator" || exit 1
+
+ENTRYPOINT ["/opt/start-emulator.sh"]

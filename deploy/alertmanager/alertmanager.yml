@@ -1,0 +1,61 @@
+# PhoneFarming — Alertmanager Configuration (T073)
+
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: "smtp.example.com:587"
+  smtp_from: "alerts@phonefarming.local"
+  smtp_auth_username: "alerts@phonefarming.local"
+  smtp_auth_password: ""  # Set via environment or secrets
+  smtp_require_tls: true
+
+templates:
+  - "/etc/alertmanager/templates/*.tmpl"
+
+route:
+  group_by: ["alertname", "severity"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: default
+
+  routes:
+    # Critical alerts → immediate notification
+    - match:
+        severity: critical
+      receiver: critical-alerts
+      group_wait: 10s
+      repeat_interval: 1h
+
+    # Warning alerts → batched notification
+    - match:
+        severity: warning
+      receiver: warning-alerts
+      group_wait: 1m
+      repeat_interval: 4h
+
+receivers:
+  - name: default
+    webhook_configs:
+      - url: "http://phonefarm-master:8000/api/v1/system/alert-webhook"
+        send_resolved: true
+
+  - name: critical-alerts
+    webhook_configs:
+      - url: "http://phonefarm-master:8000/api/v1/system/alert-webhook"
+        send_resolved: true
+    # Uncomment to enable email notifications:
+    # email_configs:
+    #   - to: "admin@phonefarming.local"
+    #     send_resolved: true
+
+  - name: warning-alerts
+    webhook_configs:
+      - url: "http://phonefarm-master:8000/api/v1/system/alert-webhook"
+        send_resolved: true
+
+inhibit_rules:
+  - source_match:
+      severity: critical
+    target_match:
+      severity: warning
+    equal: ["alertname"]

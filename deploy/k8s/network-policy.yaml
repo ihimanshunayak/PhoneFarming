@@ -1,0 +1,128 @@
+# PhoneFarming — K8s Network Policy (T080)
+#
+# Restricts network traffic for production security:
+#   - Master: accepts ingress from workers, prometheus, alertmanager
+#   - Workers: only talk to master and emulators
+#   - Redis: only accessible from master
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: phonefarming-master-policy
+  namespace: phonefarming
+spec:
+  podSelector:
+    matchLabels:
+      app: phonefarming
+      component: master
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow from workers
+    - from:
+        - podSelector:
+            matchLabels:
+              app: phonefarming
+              component: worker
+      ports:
+        - port: 8000
+          protocol: TCP
+    # Allow from Prometheus scraping
+    - from:
+        - podSelector:
+            matchLabels:
+              app: prometheus
+      ports:
+        - port: 8000
+          protocol: TCP
+    # Allow from Alertmanager webhooks
+    - from:
+        - podSelector:
+            matchLabels:
+              app: alertmanager
+      ports:
+        - port: 8000
+          protocol: TCP
+    # Allow external access (LoadBalancer / Ingress)
+    - ports:
+        - port: 8000
+          protocol: TCP
+  egress:
+    # Allow to Redis
+    - to:
+        - podSelector:
+            matchLabels:
+              app: redis
+      ports:
+        - port: 6379
+          protocol: TCP
+    # Allow DNS
+    - to: []
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: phonefarming-worker-policy
+  namespace: phonefarming
+spec:
+  podSelector:
+    matchLabels:
+      app: phonefarming
+      component: worker
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []  # Workers don't accept inbound connections
+  egress:
+    # Allow to master
+    - to:
+        - podSelector:
+            matchLabels:
+              app: phonefarming
+              component: master
+      ports:
+        - port: 8000
+          protocol: TCP
+    # Allow to emulators (ADB)
+    - to:
+        - podSelector:
+            matchLabels:
+              app: phonefarming
+              component: emulator
+      ports:
+        - port: 5555
+          protocol: TCP
+    # Allow DNS
+    - to: []
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: phonefarming-redis-policy
+  namespace: phonefarming
+spec:
+  podSelector:
+    matchLabels:
+      app: redis
+  policyTypes:
+    - Ingress
+  ingress:
+    # Only master can access Redis
+    - from:
+        - podSelector:
+            matchLabels:
+              app: phonefarming
+              component: master
+      ports:
+        - port: 6379
+          protocol: TCP

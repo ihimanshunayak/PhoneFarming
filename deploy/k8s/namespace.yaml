@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: phonefarming
+  labels:
+    app: phonefarming
+    managed-by: kubectl

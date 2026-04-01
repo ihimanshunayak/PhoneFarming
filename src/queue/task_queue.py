@@ -73,6 +73,7 @@ class InMemoryTaskQueue:
             Task or None if queue is empty.
         """
         with self._lock:
+            skipped: set[str] = set()
             while self._heap:
                 _, _, task_id = heapq.heappop(self._heap)
                 task = self._tasks.get(task_id)
@@ -90,6 +91,14 @@ class InMemoryTaskQueue:
                         for dep_id in task.depends_on
                     )
                     if not all_done:
+                        if task_id in skipped:
+                            # Already skipped this task once — stop to avoid infinite loop
+                            heapq.heappush(
+                                self._heap,
+                                (task.priority.value, time.time(), task_id),
+                            )
+                            break
+                        skipped.add(task_id)
                         # Re-enqueue with slight delay
                         heapq.heappush(
                             self._heap,
