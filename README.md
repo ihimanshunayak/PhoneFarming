@@ -27,6 +27,8 @@
 ---
 
 ## Architecture
+## Architecture
+## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────┐
@@ -184,6 +186,8 @@ PhoneFarming/
 
 ---
 
+## License
+## License
 ## License
 
 See [LICENSE](LICENSE).
