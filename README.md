@@ -192,3 +192,5 @@ PhoneFarming/
 
 See [LICENSE](LICENSE).
 >>>>>>> Stashed changes
+>>>>>>> Stashed changes
+>>>>>>> Stashed changes
