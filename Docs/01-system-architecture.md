@@ -6,7 +6,7 @@ Scalable device-farm architecture: central Master Controller + Task Queue + mult
 Components (concise)
 
 Master Controller (API + Dashboard) — task creation, scheduling, policy.
------------------
+
 Task Queue — reliable message queue (Redis / RabbitMQ / Kafka).
 
 Worker Nodes — run ADB workers, UI automation, local device pools.
