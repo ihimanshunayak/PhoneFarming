@@ -38,6 +38,7 @@ The project will be delivered in two stages. Both stages use the same control pl
 
 11. [Stage 1 — Complete USB-connected Android device farm](STAGE-1-USB-DEVICE-FARM.md)
 12. [Stage 2 — Wireless Android Agent and remote device fleet](STAGE-2-WIRELESS-ANDROID-AGENT.md)
+13. [System flowcharts — overall architecture, USB, wireless, and task lifecycle](SYSTEM-FLOWCHART.md)
 
 ### Delivery sequence
 
