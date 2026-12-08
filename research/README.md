@@ -31,3 +31,16 @@ This research is for authorized Android device labs: app QA, compatibility tests
 - Check current activity, releases, issues, license, dependencies, and security before adoption.
 - Prototype against owned test devices before choosing an architecture.
 - Keep recommendations separate from the actual implementation; project design documents remain in `Docs/`.
+
+## Project implementation stages
+
+The project will be delivered in two stages. Both stages use the same control plane, device registry, task model, and dashboard.
+
+11. [Stage 1 — Complete USB-connected Android device farm](STAGE-1-USB-DEVICE-FARM.md)
+12. [Stage 2 — Wireless Android Agent and remote device fleet](STAGE-2-WIRELESS-ANDROID-AGENT.md)
+
+### Delivery sequence
+
+- **Stage 1 first:** complete the USB-connected system, including provider hosts, ADB discovery, device registry, durable task execution, automation, dashboard, monitoring, and security.
+- **Stage 2 second:** add the Android Agent for internet-connected phones that do not need a continuously attached PC. Wireless devices join the same registry, scheduler, and dashboard.
+- Do not build a second task system for Stage 2. Extend the Stage 1 contracts and check each device's capabilities before dispatching work.
